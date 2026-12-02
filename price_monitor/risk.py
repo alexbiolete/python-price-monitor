@@ -269,7 +269,7 @@ def phrase_code(phrase):
 def assess(signals, price_ron, typical, fmt_price):
     """(level or None, score, reasons, notes, points, codes) for a listing. reasons: the warning signs, each with
     points (`reason_points`, in the same order: a dashboard lists them one by one), which give the level; notes:
-    worth knowing, no points (no reviews yet, a messaging app, the same photo on other ads), shown on their
+    worth knowing, no points (no reviews yet, a messaging app), shown on their
     own, before the warning signs. codes: {"reasons": [...], "notes": [...]}, each one's constant, in order."""
     reasons, notes, reason_points = [], [], []
     reason_codes, note_codes = [], []
@@ -333,15 +333,18 @@ def assess(signals, price_ron, typical, fmt_price):
     if signals.get("unprotected") and score > 0 and not meets:
         add(1, "no buyer protection", code("noProtection"))
 
-    # Notes: a messaging app (also when stored as the old scored phrase), the same photo on other ads
+    # The same photo on other ads of the platform: copied, or the ad posted again. A slight risk: after the
+    # buyer protection check, so on its own it stays one point
+    same_photo = signals.get("same_photo_ads") or 0
+    if same_photo:
+        add(1, f"same photo as {same_photo} other ad{'s' if same_photo != 1 else ''} (copied or reposted)",
+            code("samePhoto", count=same_photo))
+
+    # Notes: a messaging app (also when stored as the old scored phrase)
     old = [p.replace(OLD_MESSAGING_REASON, "mentions WhatsApp or Telegram", 1)
            for p in signals.get("phrases") or [] if p.startswith(OLD_MESSAGING_REASON)]
     for phrase in (signals.get("messaging") or old)[:1]:
         note(phrase, phrase_code(phrase))
-    same_photo = signals.get("same_photo_ads") or 0
-    if same_photo:
-        note(f"same photo as {same_photo} other ad{'s' if same_photo != 1 else ''} (copied or reposted)",
-             code("samePhoto", count=same_photo))
 
     level = next((name for minimum, name in LEVELS if score >= minimum), None)
     return level, score, reasons, notes, reason_points, {"reasons": reason_codes, "notes": note_codes}

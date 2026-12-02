@@ -189,8 +189,9 @@ Nothing is hidden: a flag means "look closer, and pay only through the platform"
 | Pushes for a quick sale: "urgent", "doar azi" (today only), "primul venit" (first come), "plec din țară" | 2 | The same |
 | Delivers only by its own courier, outside the platform ("livrarea doar prin Fan Courier") | 1 | The same |
 | A phone number or email in the ad (to talk off the platform) | 2 | Vinted |
+| The same photo as other ads of the platform (copied, or the ad posted again; a photo on more than 10 ads is a placeholder and doesn't count) | 1 | Both |
 | One photo or none | 1 | Both |
-| No buyer protection (the ad doesn't offer the platform's delivery), when there's another sign and the ad doesn't offer to meet ("predare personală", "ridicare locală") | 1 | OLX |
+| No buyer protection (the ad doesn't offer the platform's delivery), when there's another sign (not the same photo) and the ad doesn't offer to meet ("predare personală", "ridicare locală") | 1 | OLX |
 
 Every reason found in the ad's text quotes the seller's own sentence, as written (diacritics kept, a long
 one shortened around the phrase), e.g. *offers to meet in person ("Ridicarea locală este posibilă.")*.
@@ -212,8 +213,7 @@ risk points; the dashboard's deal score counts them.
 
 **Notes** are worth knowing but add no points, and are shown on their own, before the warning signs
 (`risk_notes`, a grey *"ⓘ Notes"* box): a seller with no reviews yet, a messaging app in the ad (WhatsApp,
-Telegram, Viber, also "wapp" and wa.me / t.me links), and the same photo on other ads of the platform (a
-copied photo, or the ad posted again; a photo on more than 10 ads is a placeholder and doesn't count).
+Telegram, Viber, also "wapp" and wa.me / t.me links).
 
 The monitor also notes, without points, whether an ad says its price is **negotiable** ("negociabil",
 "accept oferte", "preț discutabil") or **fixed** ("preț fix", "nu negociez", or a price then "fix": "Preț 3000 fix"; fixed wins), in
