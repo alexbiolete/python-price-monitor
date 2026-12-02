@@ -108,11 +108,15 @@ def posted_text(posted_at):
 
 
 def _listing_row(item, price_html):
-    # Always a photo cell (a grey square without one): rows with and without photos share one table, so a
-    # missing cell would push the title into the narrow photo column of the rows around it
-    photo = (f'<img src="{esc(item["image_url"])}" width="48" height="48" alt="" '
+    # Always a photo cell: rows with and without photos share one table, so a missing cell would push the title
+    # into the narrow photo column of the rows around it. Without a photo: EMAIL_PHOTO_PLACEHOLDER (a photo
+    # crossed out, the dashboard's), else a grey square
+    image, alt = item.get("image_url"), ""
+    if not image and os.getenv("EMAIL_PHOTO_PLACEHOLDER"):
+        image, alt = os.getenv("EMAIL_PHOTO_PLACEHOLDER"), "No photo"
+    photo = (f'<img src="{esc(image)}" width="48" height="48" alt="{alt}" '
              f'style="display:block;width:48px;height:48px;border-radius:8px;object-fit:cover;background:{SOFT}">'
-             if item.get("image_url") else
+             if image else
              f'<div style="width:48px;height:48px;border-radius:8px;background:{SOFT}"></div>')
     thumb = f'<td style="padding:10px 10px 10px 0;border-top:1px solid {LINE};width:48px;vertical-align:top">{photo}</td>'
     meta = " · ".join(x for x in (item.get("location"), item.get("platform_label"), posted_text(item.get("posted_at"))) if x)
