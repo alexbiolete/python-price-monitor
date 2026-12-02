@@ -11,7 +11,7 @@ import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
-SCHEMA_VERSION = 27
+SCHEMA_VERSION = 28
 
 # Columns added after the first version: (table, column, MySQL type, SQLite type).
 # Added on start when missing, so an existing database upgrades itself.
@@ -104,6 +104,9 @@ ADDED_COLUMNS = [
     # {"reasons": [...], "notes": [...], "good": [...]} in risk_reasons', risk_notes' and risk_good's orders, each
     # {"key": ..., "params": {...}}, so a dashboard words them in its own language; NULL: none, or until --rescore
     ("listings", "risk_codes", "TEXT NULL", "TEXT"),
+    # v28: a fingerprint of the ad's saved photo (photos.py: a 64-bit difference hash, signed), to find the
+    # same photo on another platform; NULL: no saved photo, or not hashed yet
+    ("listings", "photo_hash", "BIGINT NULL", "INTEGER"),
 ]
 
 # Columns renamed since: (table, old name, new name), renamed in place on start, before the above

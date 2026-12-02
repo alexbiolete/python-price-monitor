@@ -160,7 +160,7 @@ def _good_html(item):
 
 
 def _notes_html(item):
-    """Notes: worth knowing, no points (no reviews yet, a messaging app), in a
+    """Notes: worth knowing, no points (no reviews yet, a messaging app, the same photo on another platform), in a
     grey box before the warning signs (the dashboard's "Notes")"""
     notes = item.get("risk_notes") or []
     return _box("ⓘ Notes", notes, SOFT, NOTE_INK) if notes else ""

@@ -213,7 +213,13 @@ risk points; the dashboard's deal score counts them.
 
 **Notes** are worth knowing but add no points, and are shown on their own, before the warning signs
 (`risk_notes`, a grey *"ⓘ Notes"* box): a seller with no reviews yet, a messaging app in the ad (WhatsApp,
-Telegram, Viber, also "wapp" and wa.me / t.me links).
+Telegram, Viber, also "wapp" and wa.me / t.me links), and the same photo on another platform (the seller
+posting the ad there too; *"same photo on Publi24 (1 ad)"*). That one is found by the photo itself, which has
+another address on each platform: each saved copy (`listing_thumbs`) gets a fingerprint (`photo_hash`, a 64-bit
+difference hash, `photos.py`), and two at most 6 bits apart are the same photo, resized or saved again. Only ads
+with a saved copy get one (in the budget, pinned or marked suspicious), a run after it's saved; a photo on more
+than 10 ads, or a blank one, doesn't count. The dashboard links the ads, with those with the same photo on its
+own platform.
 
 The monitor also notes, without points, whether an ad says its price is **negotiable** ("negociabil",
 "accept oferte", "preț discutabil") or **fixed** ("preț fix", "nu negociez", or a price then "fix": "Preț 3000 fix"; fixed wins), in
@@ -369,7 +375,8 @@ sign's constant, a JSON object `{"reasons": [...], "notes": [...], "good": [...]
 `risk_reasons`, `risk_notes` and `risk_good`, each `{"key": "accountDays", "params": {"count": 1}}`, so a reader
 words them in its own language; a phrase found in the ad keeps the ad's words as `quote`, one the monitor has no
 key for is `{"key": "text", "params": {"text": ...}}`; `NULL` for none, or until `--rescore` for listings stored
-before v27) and
+before v27), `photo_hash` (v28: the fingerprint of its saved photo, `photos.py`; `NULL`: none saved, or
+not hashed yet) and
 `risk_signals` (the derived facts they came from), `risk_notes` (JSON list of reasons worth a
 mention even when the listing isn't flagged, e.g. "seller has no reviews yet"; show them when not
 showing the flag; `NULL`: none), `risk_good` (JSON list of good signs: an old seller account, a
