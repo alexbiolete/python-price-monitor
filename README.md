@@ -37,6 +37,7 @@ cp .env.example .env                        # then fill it in
 | `ENVIRONMENT` | Which copy sent the email (`production` on the server, `local` on a laptop), shown in capitals next to the label. Default: the machine's name |
 | `EMAIL_FOOTER` | The line under the email |
 | `DASHBOARD_URL` | The email's "Open in dashboard" button. Unset: no button |
+| `EMAIL_PHOTO_PLACEHOLDER` | An image for ads without a photo, 48 px (96 px for sharp screens), e.g. the dashboard's `https://biolete.tech/dashboard/photo-placeholder.png` (a photo crossed out). Unset: a grey square |
 | `PRICE_DROP_MIN_PCT` | Report drops of at least this many percent (default 3) |
 | `TICK_SECONDS` | How often the local loop checks what's due (default 60) |
 | `PLATFORMS` | The platforms this copy runs, e.g. `olx,vinted` (default: all). See [Server and laptop](#server-and-laptop) |
