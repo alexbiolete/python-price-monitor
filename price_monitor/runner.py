@@ -25,7 +25,7 @@ import time
 from datetime import datetime, timedelta
 
 from .db import from_db_time, json_list, json_object, to_db_time, utcnow
-from . import thumbs
+from . import photos, thumbs
 from . import clean, rates, risk
 from .emailer import by_product, fmt_price, render_digest, send_email
 from .providers import PROVIDERS, get_provider_class
@@ -259,6 +259,11 @@ def process(db, search, listings, platform_label, now, drop_min_pct, max_age_day
                     signals.update(provider.seller_signals(l) or {})
         others = len(photo_ads.get(l.image_url, ()) - {l.external_id}) if l.image_url else 0
         signals["same_photo_ads"] = others if others <= SAME_PHOTO_MAX else 0
+        # Its photo on other platforms (photos.py): kept from an earlier run, worked out when photos are hashed
+        if (stored_signals or {}).get("photo_elsewhere"):
+            signals["photo_elsewhere"] = stored_signals["photo_elsewhere"]
+        else:
+            signals.pop("photo_elsewhere", None)
         # As read this run (the results, or the item's page); None: not read (a stored one keeps its own)
         description = clean.lines((l.signals or {}).get("description"))[:DESCRIPTION_MAX] or None
         level, score, reasons, notes, reason_points, codes = risk.assess(signals, price_ron, typical, fmt)
@@ -338,12 +343,20 @@ def process(db, search, listings, platform_label, now, drop_min_pct, max_age_day
     return new, drops, stats, is_baseline
 
 
-def rescore(db, now=None):
+def platform_label(name):
+    """A platform's name as shown ("publi24" -> "Publi24")"""
+    cls = get_provider_class(name)
+    return cls.label if cls else name
+
+
+def rescore(db, now=None, only=None):
     """Every stored listing's risk worked out again with the current rules (risk.py), from what it stored:
-    its signals (and the current phrase lists on its title), the same photo on other ads of its platform,
-    and its search's typical price from the listings stored for it (in the budget, still up, within the
-    age limit). For after the rules change; nothing is read from the platforms. Returns how many changed."""
+    its signals (and the current phrase lists on its title), the same photo on other ads of its platform
+    and on other platforms (photos.py), and its search's typical price from the listings stored for it (in
+    the budget, still up, within the age limit). For after the rules change; nothing is read from the
+    platforms. `only`: just these listings' (ids). Returns how many changed."""
     now = now or utcnow()
+    index = photos.Index(db, platform_label)
     settings = db.one("SELECT default_max_age_days FROM settings WHERE id = 1") or {}
     rates.load(db)  # for budgets in other currencies (nothing fetched)
     fmt = lambda amount: fmt_price(amount, "RON")  # noqa: E731
@@ -362,11 +375,16 @@ def rescore(db, now=None):
                         (search["platform"],)):
             photo_ads.setdefault(r["image_url"], set()).add(r["external_id"])
         for r in rows:
-            if not r["risk_signals"] or r["price_ron"] is None:
+            if not r["risk_signals"] or r["price_ron"] is None or (only is not None and r["id"] not in only):
                 continue
             signals = risk.with_current_phrases(json_object(r["risk_signals"]), r["title"], r["description"])
             others = len(photo_ads.get(r["image_url"], ()) - {r["external_id"]}) if r["image_url"] else 0
             signals["same_photo_ads"] = others if others <= SAME_PHOTO_MAX else 0
+            elsewhere = index.elsewhere(r["id"])
+            if elsewhere:
+                signals["photo_elsewhere"] = elsewhere
+            else:
+                signals.pop("photo_elsewhere", None)
             level, score, reasons, notes, reason_points, codes = risk.assess(signals, r["price_ron"], typical, fmt)
             good_level, good_score, good, good_codes = risk.good_signs(signals)
             values = (level, score, json.dumps(reasons, ensure_ascii=False), json.dumps(signals, ensure_ascii=False),
@@ -583,6 +601,17 @@ def _tick(db, platforms, search_ids):
             log.info("Photos: %d saved, %d not (tried again later), %d old ones deleted", saved, failed, deleted)
     except Exception:
         log.exception("Saving the ads' photos failed; continuing")
+
+    # Their fingerprints (photos.py): the same photo on another platform, a note on both ads. Never fails the run
+    try:
+        hashed = photos.hash_missing(db)
+        if hashed:
+            affected = photos.Index(db, platform_label).affected(hashed)
+            changed = rescore(db, now, only=affected) if affected else 0
+            log.info("Photos: %d fingerprinted, %d ads with the same photo on another platform (%d changed)",
+                     len(hashed), len(affected), changed)
+    except Exception:
+        log.exception("Fingerprinting the ads' photos failed; continuing")
 
     if reports:
         to = settings["email_to"] or os.getenv("EMAIL_TO")

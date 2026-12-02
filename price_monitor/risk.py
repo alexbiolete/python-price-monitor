@@ -269,7 +269,7 @@ def phrase_code(phrase):
 def assess(signals, price_ron, typical, fmt_price):
     """(level or None, score, reasons, notes, points, codes) for a listing. reasons: the warning signs, each with
     points (`reason_points`, in the same order: a dashboard lists them one by one), which give the level; notes:
-    worth knowing, no points (no reviews yet, a messaging app), shown on their
+    worth knowing, no points (no reviews yet, a messaging app, the same photo on another platform), shown on their
     own, before the warning signs. codes: {"reasons": [...], "notes": [...]}, each one's constant, in order."""
     reasons, notes, reason_points = [], [], []
     reason_codes, note_codes = [], []
@@ -345,6 +345,12 @@ def assess(signals, price_ron, typical, fmt_price):
            for p in signals.get("phrases") or [] if p.startswith(OLD_MESSAGING_REASON)]
     for phrase in (signals.get("messaging") or old)[:1]:
         note(phrase, phrase_code(phrase))
+    # The same photo on another platform (photos.py: {platform's label: ads}): the seller posting it there
+    # too, not a risk; the dashboard links them
+    elsewhere = signals.get("photo_elsewhere") or {}
+    if elsewhere:
+        names, count = ", ".join(elsewhere), sum(elsewhere.values())
+        note(f"same photo on {names} ({count} ad{'s' if count != 1 else ''})", code("photoElsewhere", platforms=names, count=count))
 
     level = next((name for minimum, name in LEVELS if score >= minimum), None)
     return level, score, reasons, notes, reason_points, {"reasons": reason_codes, "notes": note_codes}
